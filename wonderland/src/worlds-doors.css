@@ -1,0 +1,192 @@
+﻿/* ============================================================
+   六个世界 · 新版（一整张画：条纹墙 + 六扇门 + 心形盘子 + 六把钥匙）
+   画布 3508×6000，所有元素按百分比叠，位置和美术 1:1
+   ============================================================ */
+
+.dw {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  padding: clamp(20px, 4vw, 56px) 4% clamp(40px, 6vw, 80px);
+  background: linear-gradient(180deg, #d9f7ec 0%, #eaf7f0 40%, #e6f6ef 100%);
+}
+
+.dw-stage {
+  position: relative;
+  width: min(100%, 900px);
+  aspect-ratio: 3508 / 6000;
+  isolation: isolate;
+}
+
+.dw-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- 顶部文字区 ---------- */
+.dw-text {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 3.4%;
+  z-index: 6;
+  text-align: center;
+  font-family: var(--font-body, system-ui);
+}
+
+.dw-eyebrow {
+  margin: 0 0 8px;
+  font-size: clamp(7px, 0.78vw, 10px);
+  letter-spacing: 0.24em;
+  color: #6f8f85;
+}
+
+.dw-text h2 {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 3.4vw, 46px);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #22342d;
+}
+
+.dw-text h2 em {
+  font-style: normal;
+  color: #b5566f;
+}
+
+.dw-sub {
+  margin: 0 auto 8px;
+  max-width: 26em;
+  font-size: clamp(10px, 1.2vw, 15px);
+  line-height: 1.7;
+  color: #5c736a;
+}
+
+.dw-hint {
+  display: inline-block;
+  margin: 0;
+  padding: 3px 12px;
+  border: 1px solid rgba(34, 52, 45, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: clamp(9px, 1.05vw, 13px);
+  letter-spacing: 0.04em;
+  color: #47645a;
+}
+
+/* ---------- 门 ---------- */
+.dw-door {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  z-index: 3;
+  transition: transform 0.35s cubic-bezier(0.2, 1.1, 0.4, 1), filter 0.3s ease;
+  transform-origin: 50% 92%;
+}
+
+.dw-door img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 18px rgba(30, 50, 44, 0.22));
+}
+
+.dw-door:hover { transform: translateY(-6px) scale(1.02); }
+
+/* 钥匙选对了：门边亮一下，提示可以点 */
+.dw-door.is-armed::before {
+  content: "";
+  position: absolute;
+  inset: -6% -6%;
+  border-radius: 50% / 40%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 72%);
+  animation: dw-glow 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes dw-glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+
+/* 打开：门放大淡出 */
+.dw-door.is-open {
+  animation: dw-open 0.6s cubic-bezier(0.3, 0.9, 0.4, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes dw-open {
+  0% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+.dw-door-flash {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 72%);
+  animation: dw-flash 0.6s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes dw-flash {
+  from { opacity: 0; transform: scale(0.6); }
+  40% { opacity: 0.9; }
+  to { opacity: 0; transform: scale(1.1); }
+}
+
+/* ---------- 钥匙 ---------- */
+.dw-key {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  z-index: 5;
+  transition: transform 0.3s cubic-bezier(0.2, 1.2, 0.4, 1), filter 0.3s ease;
+  transform-origin: 50% 50%;
+}
+
+.dw-key img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(30, 50, 44, 0.3));
+}
+
+.dw-key:hover { transform: scale(1.1) translateY(-4px); }
+
+/* 选中的钥匙变大、抬起、发光 */
+.dw-key.is-picked {
+  transform: scale(1.22) translateY(-8px);
+  z-index: 8;
+  filter: drop-shadow(0 0 14px rgba(255, 236, 170, 0.95));
+}
+
+.dw-key.is-picked img {
+  filter: drop-shadow(0 10px 14px rgba(30, 50, 44, 0.4)) brightness(1.06);
+}
+
+.dw-note { z-index: 4; }
+
+/* ---------- 手机 ---------- */
+@media (max-width: 700px) {
+  .dw { padding: 18px 4% 40px; }
+  .dw-text { top: 2.6%; }
+  .dw-text h2 { font-size: 20px; }
+  .dw-sub { font-size: 10px; max-width: 24em; }
+  .dw-hint { font-size: 9px; }
+}

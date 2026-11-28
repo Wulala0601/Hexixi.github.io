@@ -197,8 +197,8 @@ main.journey .chapter:not(.hero)::after {
   user-select: none;
 }
 
-main.journey #identity::after { content: "02"; }
-main.journey #worlds::after { content: "03"; color: rgba(6, 44, 36, 0.14); }
+main.journey #identity::after { content: "03"; }
+main.journey #worlds::after { content: "02"; color: rgba(6, 44, 36, 0.14); }
 main.journey #hello::after { content: "04"; }
 
 @media (max-width: 900px) {
