@@ -14,16 +14,29 @@
   font-family: "Courier New", ui-monospace, "PingFang SC", monospace;
 }
 
+/* 两侧补底：同一张背景放大 + 虚化，画面不会露出空白 */
+.arc::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  background: url('/images/gacha/bg.webp') center / cover no-repeat;
+  filter: blur(28px) brightness(0.42) saturate(0.85);
+  z-index: 0;
+}
+
 .arc-world {
   --mx: 0;
   --my: 0;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100%, calc((100vh - var(--hdr, 76px)) * 3508 / 1973));
+  height: 100%;
+  width: auto;
   aspect-ratio: 3508 / 1973;
+  max-width: none;
   transform: translate(-50%, -50%);
   isolation: isolate;
+  z-index: 1;
 }
 
 /* 所有素材层：铺满同一张画布 */
@@ -59,9 +72,18 @@
 .layer.tape,
 .layer.machine,
 .layer.folder-btn,
-.layer.capsule {
+.layer.capsule,
+.layer.girl {
   cursor: pointer;
 }
+
+/* 每块可点区域都按美术素材的实际位置裁出来，
+   不然整张画布都是一块大按钮，点哪儿都会触发 */
+.hit-machine { clip-path: inset(14.8% 17.6% 19% 59.7%); }
+.hit-girl    { clip-path: inset(17.6% 32.5% 0 25%); }
+.hit-note    { clip-path: inset(57.4% 82.5% 23.6% 4%); }
+.hit-tape    { clip-path: inset(74.6% 74.2% 2.4% 5.1%); }
+.hit-folder  { clip-path: inset(4.6% 0.1% 70.6% 85.9%); }
 
 .layer.machine { z-index: 4; }
 .layer.radio { z-index: 3; pointer-events: none; }
@@ -83,7 +105,9 @@
 /* ---------- 少女 ---------- */
 .layer.girl {
   z-index: 5;
-  pointer-events: none;
+  padding: 0;
+  border: 0;
+  background: none;
   transform-origin: 52% 100%;
   transition: transform 0.4s ease-out;
   transform: translate3d(calc(var(--mx) * 8px), calc(var(--my) * 4px), 0);

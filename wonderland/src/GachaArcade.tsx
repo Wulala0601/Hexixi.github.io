@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { assetUrl } from './assets'
 import { sfx } from './retro-sfx'
 import {
@@ -118,6 +118,11 @@ export default function GachaArcade() {
   }
 
   /* ---------- 纸条 → 音乐 ---------- */
+  const talk = () => {
+    sfx.tick()
+    say(coins > 0 ? '要不要试试扭蛋机？我手心都痒了' : '想要这套扭蛋的话，得先去下面的门里找硬币哦')
+  }
+
   const clickNote = () => {
     if (noteMoved) return
     setNoteMoved(true)
@@ -178,7 +183,7 @@ export default function GachaArcade() {
         <img className="layer bg" src={img('bg')} alt="" draggable={false} />
 
         {/* 小纸条（点它 → 飞到磁带机上） */}
-        <button type="button" className={`layer note ${noteMoved ? 'is-moved' : ''}`} onClick={clickNote}
+        <button type="button" className={`layer note hit-note ${noteMoved ? 'is-moved' : ''}`} onClick={clickNote}
           aria-label="提示纸条">
           <img src={img('note')} alt="" draggable={false} />
         </button>
@@ -189,7 +194,7 @@ export default function GachaArcade() {
           <button
             type="button"
             ref={tape}
-            className={`layer tape ${drag ? 'is-dragging' : ''}`}
+            className={`layer tape hit-tape ${drag ? 'is-dragging' : ''}`}
             style={drag ? { transform: `translate(${drag.x}px, ${drag.y}px)` } : undefined}
             onPointerDown={onTapeDown}
             onPointerMove={onTapeMove}
@@ -201,13 +206,13 @@ export default function GachaArcade() {
           </button>
         )}
 
-        <button type="button" className="layer machine" onClick={pull} aria-label="扭蛋机">
+        <button type="button" className="layer machine hit-machine" onClick={pull} aria-label="扭蛋机">
           <img src={img('machine')} alt="" draggable={false} />
         </button>
 
-        <div className={`layer girl ${playing ? 'is-swaying' : ''}`}>
+        <button type="button" className={`layer girl hit-girl ${playing ? 'is-swaying' : ''}`} onClick={talk} aria-label="和她说话">
           <img src={img(girlSrc)} alt="" draggable={false} />
-        </div>
+        </button>
 
         {/* 扭蛋：闭合 / 打开 / 打开+文字解释 */}
         {(phase === 'capsule' || phase === 'open' || phase === 'figure' || phase === 'text') && (
@@ -227,7 +232,7 @@ export default function GachaArcade() {
         )}
 
         {/* 文件夹按钮 */}
-        <button type="button" className="layer folder-btn" onClick={() => { sfx.tick(); setFolderOpen(true) }}
+        <button type="button" className="layer folder-btn hit-folder" onClick={() => { sfx.tick(); setFolderOpen(true) }}
           aria-label="收藏文件夹">
           <img src={img('folder')} alt="" draggable={false} />
         </button>
