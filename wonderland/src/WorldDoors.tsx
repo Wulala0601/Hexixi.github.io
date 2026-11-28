@@ -1,4 +1,4 @@
-﻿import { Fragment, useReducer, useState, type CSSProperties } from 'react'
+﻿import { Fragment, useEffect, useReducer, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { imageUrl, projects } from './content'
 import { assetUrl } from './assets'
@@ -57,6 +57,11 @@ const LAMPS = [2.5, 96]
 export default function WorldDoors() {
   const { t, lang, reduced } = usePreferences()
   const [game, dispatch] = useReducer(doorGameReducer, initialDoorGame)
+
+  // 门一打开就给一枚硬币（成功开锁才算，拖错钥匙不算）
+  useEffect(() => {
+    game.opened.forEach((id) => markDoorRead(id))
+  }, [game.opened])
   const [hint, setHint] = useState<string | null>(null)
 
   const selected = doors.find((door) => door.id === game.selected)

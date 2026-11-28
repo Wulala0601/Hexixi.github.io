@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { assetUrl } from './assets'
 import { sfx } from './retro-sfx'
 import {
@@ -54,26 +54,6 @@ export default function GachaArcade() {
     return () => { window.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf) }
   }, [])
 
-  useEffect(() => {
-    const measure = () => {
-      const el = section.current
-      if (!el) return
-      const header = document.querySelector('.header')
-      const h = header ? Math.round(header.getBoundingClientRect().height) : 76
-      let target = window.innerHeight - h
-      if (window.scrollY < 2) {
-        const rect = el.getBoundingClientRect()
-        const gap = window.innerHeight - rect.bottom
-        if (gap > 0 && gap < 240) target += gap
-      }
-      el.style.height = Math.max(460, Math.round(target)) + 'px'
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    const a = window.setTimeout(measure, 400)
-    const b = window.setTimeout(measure, 1200)
-    return () => { window.removeEventListener('resize', measure); window.clearTimeout(a); window.clearTimeout(b) }
-  }, [])
 
   const say = (text: string, ms = 4200) => {
     setDialog(text)
