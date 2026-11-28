@@ -122,12 +122,7 @@ export function pullFigure(): Figure | null {
     if (next) pick = byKey(next)
   }
 
-  // 3) 六只都齐了 + 读过简介 → 隐藏款
-  if (!pick) {
-    const rare = FIGURES.find((f) => f.rare)!
-    if (s.about && !owned.has(rare.key)) pick = rare
-  }
-
+  // 3) 六只都齐了：暂时不再出隐藏款（素材还没做），直接返回 null 让界面提示「已全部收集」
   if (!pick) return null
 
   commit({

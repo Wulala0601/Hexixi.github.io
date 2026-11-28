@@ -141,26 +141,8 @@ main.journey .dw.chapter,
 }
 
 /* 门敞开：后面那块像门扇一样转出来 */
-.dw-behind.is-open {
-  opacity: 1;
-  transform-origin: 8% 50%;
-  animation: behind-in 0.7s cubic-bezier(0.3, 0.9, 0.35, 1) both;
-}
-
-@keyframes behind-in {
-  from {
-    opacity: 0;
-    transform: perspective(1200px) rotateY(78deg);
-    filter: brightness(0.5);
-  }
-  60% { opacity: 1; }
-  to {
-    opacity: 1;
-    transform: perspective(1200px) rotateY(0deg);
-    filter: brightness(1);
-  }
-}
-
+/* 门敞开：后面那块直接撑开（不依赖动画，任何环境都看得见） */
+.dw-behind.is-open { opacity: 1; }
 /* 门扇：绕左侧竖轴转开 */
 .dw-leaf {
   position: absolute;
@@ -202,16 +184,19 @@ main.journey .dw.chapter,
   }
 }
 
-/* 选好对应钥匙：门把手那边亮一下 */
+/* 选好对应钥匙：整扇门散发幽光 */
 .dw-door.is-armed::after {
   content: "";
   position: absolute;
-  inset: -8%;
-  border-radius: 50% / 42%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 70%);
-  animation: dw-glow 1.8s ease-in-out infinite;
+  inset: -12%;
+  border-radius: 50% / 44%;
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 68%),
+    radial-gradient(closest-side, var(--door-color, #8fb6c8), rgba(255, 255, 255, 0) 76%);
+  mix-blend-mode: screen;
+  animation: dw-glow 1.6s ease-in-out infinite;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
 }
 
 @keyframes dw-glow {
@@ -253,6 +238,57 @@ main.journey .dw.chapter,
   cursor: grabbing;
   transition: none;
   z-index: 12;
+}
+
+/* 门下面的铭牌 */
+.dw-plaque {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2fffb;
+  border: 1px solid rgba(34, 52, 45, 0.28);
+  box-shadow: 0 3px 10px rgba(20, 60, 50, 0.16);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dw-plaque b {
+  font-size: clamp(8px, 0.82vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #22342d;
+}
+
+.dw-plaque i {
+  font-style: normal;
+  font-size: clamp(7px, 0.7vw, 10px);
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+
+/* 用掉的钥匙留在门边 */
+.dw-used-key {
+  position: absolute;
+  right: -12%;
+  bottom: 6%;
+  width: 38%;
+  height: auto;
+  transform: rotate(18deg);
+  filter: drop-shadow(0 6px 8px rgba(30, 50, 44, 0.35));
+  pointer-events: none;
+  animation: used-key-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+@keyframes used-key-in {
+  from { opacity: 0; transform: rotate(18deg) translateY(-10px) scale(0.8); }
+  to { opacity: 1; transform: rotate(18deg) translateY(0) scale(1); }
 }
 
 .dw-note { z-index: 5; }

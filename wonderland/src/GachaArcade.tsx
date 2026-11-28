@@ -81,7 +81,11 @@ export default function GachaArcade() {
       return
     }
     const result = pullFigure()
-    if (!result) return
+    if (!result) {
+      sfx.tick()
+      say(coins > 0 ? '六只都收集齐啦！等隐藏款做好了再来' : '硬币用完啦，去把剩下的门打开吧')
+      return
+    }
     // 扭蛋颜色 / 手办 / 收藏夹 全部用同一个结果，保证一一对应
     setPrize(result.key)
     setPhase('cranking')

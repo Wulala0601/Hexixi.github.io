@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assetUrl } from './assets'
 import { projects, imageUrl } from './content'
@@ -9,12 +9,12 @@ import './worlds-doors.css'
 const img = (name: string) => assetUrl(`/images/doors2/${name}.webp`)
 
 const DOORS = [
-  { id: 'd1', slug: 'caviar', name: '鱼子酱的奇妙夜', color: '#4a6b46' },
-  { id: 'd2', slug: 'on-the-eve', name: '在崩溃前夕', color: '#c98a9c' },
-  { id: 'd3', slug: 'anicat', name: 'ANICAT', color: '#8fb6c8' },
-  { id: 'd4', slug: 'please-lie-here', name: '请躺在这里', color: '#b2434f' },
-  { id: 'd5', slug: 'atb505', name: '兽华物语', color: '#a9743f' },
-  { id: 'd6', slug: 'shop', name: '小小商店', color: '#7fc4b4' },
+  { id: 'd1', slug: 'caviar', name: '鱼子酱之门', key: '墨绿钥匙', color: '#4a6b46' },
+  { id: 'd2', slug: 'on-the-eve', name: '玫瑰铁艺之门', key: '玫瑰粉钥匙', color: '#c98a9c' },
+  { id: 'd3', slug: 'anicat', name: '天鹅之门', key: '天蓝钥匙', color: '#8fb6c8' },
+  { id: 'd4', slug: 'please-lie-here', name: '秘密花园之门', key: '草莓红钥匙', color: '#b2434f' },
+  { id: 'd5', slug: 'atb505', name: '旧手提箱之门', key: '琥珀棕钥匙', color: '#a9743f' },
+  { id: 'd6', slug: 'shop', name: '小小商店之门', key: '薄荷绿钥匙', color: '#7fc4b4' },
 ]
 
 /** 门在画布上的位置（%） */
@@ -52,35 +52,50 @@ const metaFor = (slug: string) => {
 
 const hrefFor = (slug: string) => (slug === 'shop' ? '/shop' : `/work/${slug}`)
 
-/** 门和钥匙都比原图缩小一点 */
 const DOOR_SCALE = 0.86
 const KEY_SCALE = 0.78
 
+/**
+ * 本次浏览里已经开过的门：存在模块变量里，
+ * 来回切换页面还在，刷新页面就清空（符合「除非刷新」的要求）
+ */
+const openedMemory = new Set<string>()
+
 export default function WorldDoors() {
   const [picked, setPicked] = useState<string | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
-  const [hint, setHint] = useState('拿一把钥匙，拖到同色的门上')
+  const [opened, setOpened] = useState<string[]>(() => [...openedMemory])
+  const [hint, setHint] = useState('点一把钥匙，再点会发光的门')
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const moved = useRef(0)
 
+  const isOpen = (id: string) => opened.includes(id)
+
   const pick = (id: string) => {
+    if (isOpen(id)) return
     setPicked((cur) => (cur === id ? null : id))
-    setHint('拖到同色的门上试试')
+    setHint('这扇门在发光，点门就能打开')
     sfx.tick()
   }
 
   const openDoor = (id: string) => {
-    const door = DOORS.find((d) => d.id === id)
-    if (!door || open) return
-    setOpen(id)
-    setHint('门开了，走进去看看')
+    if (isOpen(id)) return
+    if (picked !== id) {
+      setHint(picked ? '钥匙不对，换一把试试' : '先点一把钥匙')
+      sfx.tick()
+      return
+    }
+    const next = [...opened, id]
+    openedMemory.add(id)
+    setOpened(next)
+    setPicked(null)
+    setHint('门开了，点门后的图进去')
     sfx.fanfare(false)
     markDoorRead(id)
   }
 
   const down = (event: React.PointerEvent<HTMLButtonElement>, id: string) => {
-    if (open) return
+    if (isOpen(id)) return
     try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* ignore */ }
     moved.current = 0
     setDrag({ id, x: 0, y: 0 })
@@ -107,7 +122,7 @@ export default function WorldDoors() {
     const ended = drag
     setDrag(null)
     if (!el) return
-    if (moved.current < 12) { setHint('拖到同色的门上试试'); return }
+    if (moved.current < 12) { setHint('这扇门在发光，点门就能打开'); return }
 
     const r = el.getBoundingClientRect()
     const px = ((event.clientX - r.left) / r.width) * 100
@@ -130,27 +145,27 @@ export default function WorldDoors() {
         <div className="dw-text">
           <p className="dw-eyebrow">02 / SIX DOORS, SIX WORLDS</p>
           <h2>六个世界，<em>各有一把钥匙。</em></h2>
-          <p className="dw-sub">把钥匙拖到同色的门上，门后面是一个世界，也是一枚扭蛋硬币。</p>
+          <p className="dw-sub">点一把钥匙，同色的门会亮起来；再点门就能推开，门后是一个世界，也是一枚扭蛋硬币。</p>
           <p className="dw-hint" role="status">{hint}</p>
         </div>
 
         {DOORS.map((door, i) => {
           const meta = metaFor(door.slug)
-          const isOpen = open === door.id
+          const open = isOpen(door.id)
           return (
             <div
               key={door.id}
-              className={`dw-door ${isOpen ? 'is-open' : ''} ${picked === door.id && !open ? 'is-armed' : ''}`}
+              className={`dw-door ${open ? 'is-open' : ''} ${picked === door.id && !open ? 'is-armed' : ''}`}
               style={{
                 top: `${DOOR_BOX[i].top}%`,
                 left: `${DOOR_BOX[i].left}%`,
                 width: `${DOOR_BOX[i].width}%`,
                 height: `${DOOR_BOX[i].height}%`,
                 ['--door-scale' as string]: DOOR_SCALE,
+                ['--door-color' as string]: door.color,
               }}
             >
-              {/* 门后面的世界：门一开就在原位撑开 */}
-              {isOpen && (
+              {open ? (
                 <div className="dw-behind is-open">
                   <img src={imageUrl(meta.image)} alt="" draggable={false} />
                   <Link className="dw-behind-link" to={hrefFor(door.slug)}>
@@ -159,17 +174,26 @@ export default function WorldDoors() {
                     <span>走进去 ↗</span>
                   </Link>
                 </div>
-              )}
-
-              {!isOpen && (
+              ) : (
                 <button
                   type="button"
                   className="dw-leaf"
-                  onClick={() => (picked === door.id ? openDoor(door.id) : setHint(picked ? '钥匙不对哦' : '先从盘子里拿一把钥匙'))}
-                  aria-label={door.name}
+                  onClick={() => openDoor(door.id)}
+                  aria-label={`${door.name}，需要${door.key}`}
                 >
                   <img src={img(`door-${i + 1}`)} alt="" draggable={false} />
                 </button>
+              )}
+
+              {/* 门下面的铭牌：名字 + 需要的钥匙颜色 */}
+              <span className="dw-plaque">
+                <b>0{i + 1} · {meta.title}</b>
+                <i style={{ color: door.color }}>{door.key}</i>
+              </span>
+
+              {/* 用掉的钥匙留在门边 */}
+              {open && (
+                <img className="dw-used-key" src={img(`key-${i + 1}`)} alt="" draggable={false} />
               )}
             </div>
           )
@@ -178,28 +202,30 @@ export default function WorldDoors() {
         <img className="dw-layer" src={img('plate')} alt="" draggable={false} />
 
         {DOORS.map((door, i) => (
-          <button
-            key={door.id}
-            type="button"
-            className={`dw-key ${picked === door.id ? 'is-picked' : ''} ${drag?.id === door.id ? 'is-dragging' : ''}`}
-            style={{
-              top: `${KEY_BOX[i].top}%`,
-              left: `${KEY_BOX[i].left}%`,
-              width: `${KEY_BOX[i].width}%`,
-              height: `${KEY_BOX[i].height}%`,
-              ['--key-scale' as string]: KEY_SCALE,
-              ...(drag?.id === door.id ? { ['--dx' as string]: `${drag.x}px`, ['--dy' as string]: `${drag.y}px` } : {}),
-            }}
-            onPointerDown={(e) => down(e, door.id)}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={up}
-            onClick={() => { if (moved.current < 12) pick(door.id) }}
-            aria-pressed={picked === door.id}
-            aria-label={`${door.name}的钥匙`}
-          >
-            <img src={img(`key-${i + 1}`)} alt="" draggable={false} />
-          </button>
+          !isOpen(door.id) && (
+            <button
+              key={door.id}
+              type="button"
+              className={`dw-key ${picked === door.id ? 'is-picked' : ''} ${drag?.id === door.id ? 'is-dragging' : ''}`}
+              style={{
+                top: `${KEY_BOX[i].top}%`,
+                left: `${KEY_BOX[i].left}%`,
+                width: `${KEY_BOX[i].width}%`,
+                height: `${KEY_BOX[i].height}%`,
+                ['--key-scale' as string]: KEY_SCALE,
+                ...(drag?.id === door.id ? { ['--dx' as string]: `${drag.x}px`, ['--dy' as string]: `${drag.y}px` } : {}),
+              }}
+              onPointerDown={(e) => down(e, door.id)}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={up}
+              onClick={() => { if (moved.current < 12) pick(door.id) }}
+              aria-pressed={picked === door.id}
+              aria-label={`${door.name}的钥匙 · ${door.key}`}
+            >
+              <img src={img(`key-${i + 1}`)} alt="" draggable={false} />
+            </button>
+          )
         ))}
 
         <img className="dw-layer dw-note" src={img('note')} alt="" draggable={false} />
