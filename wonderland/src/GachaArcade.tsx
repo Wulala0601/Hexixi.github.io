@@ -11,7 +11,6 @@ const img = (name: string) => assetUrl(`/images/gacha/${name}.webp`)
 
 type Phase = 'idle' | 'cranking' | 'drop' | 'floor' | 'big' | 'opening' | 'figure' | 'note'
 
-const FIG_KEYS = ['caviar', 'anicat', 'eve', 'atb', 'clover', 'brine'] as const
 const NAMES: Record<string, string> = {
   caviar: '鱼子酱的奇妙夜', anicat: 'ANICAT', eve: '在崩溃前夕',
   atb: '兽华物语', clover: '请躺在这里', brine: '小小的物件',
@@ -81,12 +80,10 @@ export default function GachaArcade() {
       say(earned >= 6 ? '硬币用完啦，去把最后一扇门看完吧' : '还没有硬币…去下面把门打开吧？')
       return
     }
-    const owned = new Set(state.figures)
-    const pool = FIG_KEYS.filter((k) => !owned.has(k))
-    const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : FIG_KEYS[Math.floor(Math.random() * 6)]
     const result = pullFigure()
     if (!result) return
-    setPrize(pick)
+    // 扭蛋颜色 / 手办 / 收藏夹 全部用同一个结果，保证一一对应
+    setPrize(result.key)
     setPhase('cranking')
     sfx.crank()
     later(() => sfx.crankTick(), 280)
