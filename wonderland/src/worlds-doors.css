@@ -299,3 +299,13 @@ main.journey .dw.chapter,
   .dw-sub { font-size: 10px; }
   .dw-hint { font-size: 9px; }
 }
+
+.dw-coin-tag {
+  font-style: normal;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffd97a;
+  color: #6b4708;
+  font-size: 0.86em;
+}

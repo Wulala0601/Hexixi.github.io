@@ -2,7 +2,7 @@
 import { assetUrl } from './assets'
 import { sfx } from './retro-sfx'
 import {
-  coinsEarned, coinsLeft, getGacha, pullFigure, subscribe,
+  coinsLeft, countOf, getGacha, pullFigure, subscribe,
   type GachaState,
 } from './gacha-progress'
 import './gacha-arcade.css'
@@ -10,6 +10,8 @@ import './gacha-arcade.css'
 const img = (name: string) => assetUrl(`/images/gacha/${name}.webp`)
 
 type Phase = 'idle' | 'cranking' | 'drop' | 'floor' | 'big' | 'opening' | 'figure' | 'note'
+
+const FIG_KEYS = ['caviar', 'anicat', 'eve', 'atb', 'clover', 'brine'] as const
 
 const NAMES: Record<string, string> = {
   caviar: '鱼子酱的奇妙夜', anicat: 'ANICAT', eve: '在崩溃前夕',
@@ -42,7 +44,6 @@ export default function GachaArcade() {
 
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const coins = coinsLeft(state)
-  const earned = coinsEarned(state)
   const say = (text: string, ms = 4200) => { setDialog(text); later(() => setDialog(null), ms) }
 
   /* 鼠标视差 */
@@ -77,13 +78,13 @@ export default function GachaArcade() {
     if (phase !== 'idle') return
     if (coins <= 0) {
       sfx.tick()
-      say(earned >= 6 ? '硬币用完啦，去把最后一扇门看完吧' : '还没有硬币…去下面把门打开吧？')
+      say('硬币用完了，去门那边走一圈再回来')
       return
     }
     const result = pullFigure()
     if (!result) {
       sfx.tick()
-      say(coins > 0 ? '六只都收集齐啦！等隐藏款做好了再来' : '硬币用完啦，去把剩下的门打开吧')
+      say('硬币用完了，去门那边走一圈再回来')
       return
     }
     // 扭蛋颜色 / 手办 / 收藏夹 全部用同一个结果，保证一一对应
@@ -269,7 +270,7 @@ export default function GachaArcade() {
 
         <button type="button" className="layer folder-btn hit-folder" onClick={openFolder} aria-label="收藏文件夹">
           <img src={img('folder')} alt="" draggable={false} />
-          <span>{state.figures.length}/6</span>
+          <span>×{state.figures.length}</span>
         </button>
 
         {/* 对话 */}
@@ -309,10 +310,19 @@ export default function GachaArcade() {
         <div className="arc-folder" onClick={() => setFolderOpen(false)}>
           <div className="arc-folder-inner" onClick={(e) => e.stopPropagation()}>
             <img className="layer" src={img('folder-page')} alt="" draggable={false} />
-            {state.figures.map((key) => (
+            {[...new Set(state.figures)].map((key) => (
               <img key={key} className="layer folder-fig" src={img(`folder-${key}`)} alt="" draggable={false} />
             ))}
             <button type="button" className="folder-close" onClick={() => setFolderOpen(false)} aria-label="关闭">×</button>
+            <div className="folder-counts">
+              <b>共收集 {state.figures.length} 只</b>
+              <span>
+                {FIG_KEYS.map((k) => {
+                  const n = countOf(state, k)
+                  return n > 0 ? <i key={k}>{NAMES[k]} ×{n}</i> : null
+                })}
+              </span>
+            </div>
           </div>
           {folderCheer && <p className="folder-cheer">恭喜！又收集到一只 ♥</p>}
         </div>

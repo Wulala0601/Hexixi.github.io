@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+﻿import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assetUrl } from './assets'
 import { projects, imageUrl } from './content'
-import { markDoorRead } from './gacha-progress'
+import { addCoin, markDoorRead } from './gacha-progress'
 import { sfx } from './retro-sfx'
 import './worlds-doors.css'
 
@@ -168,10 +168,10 @@ export default function WorldDoors() {
               {open ? (
                 <div className="dw-behind is-open">
                   <img src={imageUrl(meta.image)} alt="" draggable={false} />
-                  <Link className="dw-behind-link" to={hrefFor(door.slug)}>
+                  <Link className="dw-behind-link" to={hrefFor(door.slug)} onClick={() => addCoin(door.id)}>
                     <small>你找到一个世界</small>
                     <strong>{meta.title}</strong>
-                    <span>走进去 ↗</span>
+                    <span>走进去 ↗ <em className="dw-coin-tag">+1 硬币</em></span>
                   </Link>
                 </div>
               ) : (

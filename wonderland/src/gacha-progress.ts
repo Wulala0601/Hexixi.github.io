@@ -1,16 +1,16 @@
-﻿/** 扭蛋机进度：读门拿硬币、抽蛋、收集手办（存浏览器 localStorage） */
+/** 扭蛋机进度：开门拿硬币、可重复抽、收藏夹记数量（存浏览器 localStorage） */
 
 export type GachaState = {
-  doors: string[]        // 已经读完的门
-  about: boolean         // 是否读过个人简介
-  spent: number          // 已经抽了几次
-  figures: string[]      // 已经拿到的手办
+  doors: string[]            // 已经打开过的门（本次浏览）
+  about: boolean             // 是否读过个人简介
+  coins: number              // 手上还有几枚硬币
   pendingDoor: string | null // 刚打开、还没抽的那扇门（决定下一颗扭蛋的颜色）
+  figures: string[]          // 抽到的手办（可以重复，重复就是多只）
 }
 
 /** 门色 ↔ 扭蛋色 ↔ 手办，全部按颜色一一对应 */
 export const DOOR_FIGURE: Record<string, string> = {
-  d1: 'caviar',  // 墨绿门 → 墨绿扭蛋 → 鱼子酱的奇幻夜
+  d1: 'caviar',  // 墨绿门 → 墨绿扭蛋 → 鱼子酱的奇妙夜
   d2: 'clover',  // 玫瑰粉门 → 粉色扭蛋 → 请躺在这里
   d3: 'anicat',  // 天蓝门 → 天蓝扭蛋 → ANICAT
   d4: 'eve',     // 草莓红门 → 红色扭蛋 → 在崩溃前夕
@@ -18,27 +18,51 @@ export const DOOR_FIGURE: Record<string, string> = {
   d6: 'brine',   // 薄荷绿门 → 薄荷绿扭蛋 → 小小的物件
 }
 
-const KEY = 'xixi-gacha-v1'
-const EMPTY: GachaState = { doors: [], about: false, spent: 0, figures: [], pendingDoor: null }
+const KEY = 'xixi-gacha-v2'
+const LEGACY = 'xixi-gacha-v1'
+const EMPTY: GachaState = { doors: [], about: false, coins: 0, pendingDoor: null, figures: [] }
 
 const listeners = new Set<() => void>()
 let cache: GachaState | null = null
+
+function readLegacy(): GachaState | null {
+  try {
+    const raw = localStorage.getItem(LEGACY)
+    if (!raw) return null
+    const old = JSON.parse(raw) as { doors?: string[]; about?: boolean; spent?: number; figures?: string[] }
+    const doors = Array.isArray(old.doors) ? old.doors : []
+    const about = Boolean(old.about)
+    const spent = Number(old.spent) || 0
+    return {
+      doors,
+      about,
+      coins: Math.max(0, doors.length + (about ? 1 : 0) - spent),
+      pendingDoor: null,
+      figures: Array.isArray(old.figures) ? old.figures : [],
+    }
+  } catch {
+    return null
+  }
+}
 
 function read(): GachaState {
   if (cache) return cache
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) { cache = { ...EMPTY }; return cache }
+    if (!raw) {
+      cache = readLegacy() ?? { ...EMPTY, doors: [], figures: [] }
+      return cache
+    }
     const data = JSON.parse(raw) as Partial<GachaState>
     cache = {
       doors: Array.isArray(data.doors) ? data.doors.slice(0, 6) : [],
       about: Boolean(data.about),
-      spent: Math.max(0, Math.min(7, Number(data.spent) || 0)),
-      figures: Array.isArray(data.figures) ? data.figures : [],
+      coins: Math.max(0, Number(data.coins) || 0),
       pendingDoor: typeof data.pendingDoor === 'string' ? data.pendingDoor : null,
+      figures: Array.isArray(data.figures) ? data.figures : [],
     }
   } catch {
-    cache = { ...EMPTY }
+    cache = { ...EMPTY, doors: [], figures: [] }
   }
   return cache
 }
@@ -61,13 +85,23 @@ let lastCoinAt = 0
 export const coinPing = () => lastCoinAt
 export const clearCoinPing = () => { lastCoinAt = 0 }
 
-/** 打开一扇门就算得到一枚硬币 */
+/** 加一枚硬币（开门、或每次走进项目都会加） */
+export function addCoin(doorId?: string) {
+  const s = read()
+  lastCoinAt = Date.now()
+  commit({
+    ...s,
+    coins: s.coins + 1,
+    pendingDoor: doorId ?? s.pendingDoor,
+    doors: doorId && !s.doors.includes(doorId) ? [...s.doors, doorId].slice(0, 6) : s.doors,
+  })
+}
+
+/** 打开一扇门：给它对应的硬币 */
 export function markDoorRead(doorId: string) {
   const s = read()
   if (s.doors.includes(doorId)) return false
-  lastCoinAt = Date.now()
-  // 打开哪扇门，下一次就吐哪颗颜色的扭蛋
-  commit({ ...s, doors: [...s.doors, doorId].slice(0, 6), pendingDoor: doorId })
+  addCoin(doorId)
   return true
 }
 
@@ -75,15 +109,15 @@ export function markDoorRead(doorId: string) {
 export function markAboutRead() {
   const s = read()
   if (s.about) return
-  lastCoinAt = Date.now()
   commit({ ...s, about: true })
+  addCoin()
 }
 
-/** 一共赚到几枚硬币 */
+export const coinsLeft = (s: GachaState) => s.coins
 export const coinsEarned = (s: GachaState) => s.doors.length + (s.about ? 1 : 0)
 
-/** 手上还有几枚没抽 */
-export const coinsLeft = (s: GachaState) => Math.max(0, coinsEarned(s) - s.spent)
+/** 某只手办抽到了几只 */
+export const countOf = (s: GachaState, key: string) => s.figures.filter((f) => f === key).length
 
 export type Figure = { key: string; name: string; note: string; file: string; rare?: boolean }
 
@@ -94,45 +128,35 @@ export const FIGURES: Figure[] = [
   { key: 'atb', name: '兽华物语', note: '盲盒 IP / 品牌系统', file: 'figure-atb' },
   { key: 'clover', name: '请躺在这里', note: '空间叙事 / 材质实验', file: 'figure-clover' },
   { key: 'brine', name: '小小的物件，大大的性格', note: '原创周边 · 可购买', file: 'figure-brine' },
-  { key: 'rare', name: '金色猫耳 · 隐藏款', note: '只存在于扭蛋机里 · 读完简介才有', file: 'figure-rare', rare: true },
+  { key: 'rare', name: '金色猫耳 · 隐藏款', note: '只存在于扭蛋机里', file: 'figure-rare', rare: true },
 ]
 
 export const figureByKey = (key: string) => FIGURES.find((f) => f.key === key)
 
 /**
- * 抽一次：扭蛋颜色跟着「刚打开的那扇门」走，
- * 出来的手办和扭蛋、和收藏夹里的记录始终是同一只
+ * 抽一次：花掉 1 枚硬币。
+ * 刚开过门就吐那扇门对应的颜色；否则随机一颗。
+ * 同一只可以重复抽到，收藏夹里记账。
  */
 export function pullFigure(): Figure | null {
   const s = read()
-  if (coinsLeft(s) <= 0) return null
+  if (s.coins <= 0) return null
 
-  const owned = new Set(s.figures)
-  const order = ['caviar', 'clover', 'anicat', 'eve', 'atb', 'brine']
   const byKey = (key: string) => FIGURES.find((f) => f.key === key)!
-
-  // 1) 优先出「刚开的门」对应的那只
-  let pick: Figure | null = null
   const wants = s.pendingDoor ? DOOR_FIGURE[s.pendingDoor] : null
-  if (wants && !owned.has(wants)) pick = byKey(wants)
-
-  // 2) 否则按门的顺序补齐还没拿到的
-  if (!pick) {
-    const next = order.find((key) => !owned.has(key))
-    if (next) pick = byKey(next)
-  }
-
-  // 3) 六只都齐了：暂时不再出隐藏款（素材还没做），直接返回 null 让界面提示「已全部收集」
-  if (!pick) return null
+  const pick = wants
+    ? byKey(wants)
+    : byKey(Object.values(DOOR_FIGURE)[Math.floor(Math.random() * 6)])
 
   commit({
     ...s,
-    spent: s.spent + 1,
-    figures: owned.has(pick.key) ? s.figures : [...s.figures, pick.key],
+    coins: s.coins - 1,
+    figures: [...s.figures, pick.key],
     pendingDoor: null,
   })
   return pick
 }
+
 export function resetGacha() {
-  commit({ ...EMPTY })
+  commit({ ...EMPTY, doors: [], figures: [] })
 }
