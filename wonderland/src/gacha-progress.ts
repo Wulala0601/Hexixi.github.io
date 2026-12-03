@@ -165,6 +165,12 @@ export function pullFigure(): Figure | null {
   return pick
 }
 
+/** 本次浏览里开过的门（切页面还在，刷新就清空） */
+export const openedDoors = new Set<string>()
+export const clearOpenedDoors = () => openedDoors.clear()
+
 export function resetGacha() {
+  clearOpenedDoors()
+  try { localStorage.removeItem('xixi-folder-seen') } catch { /* ignore */ }
   commit({ ...EMPTY, doors: [], figures: [] })
 }

@@ -1,8 +1,8 @@
-﻿import { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assetUrl } from './assets'
 import { projects, imageUrl } from './content'
-import { addCoin, markDoorRead } from './gacha-progress'
+import { addCoin, markDoorRead, openedDoors } from './gacha-progress'
 import { sfx } from './retro-sfx'
 import './worlds-doors.css'
 
@@ -55,15 +55,9 @@ const hrefFor = (slug: string) => (slug === 'shop' ? '/shop' : `/work/${slug}`)
 const DOOR_SCALE = 0.86
 const KEY_SCALE = 0.78
 
-/**
- * 本次浏览里已经开过的门：存在模块变量里，
- * 来回切换页面还在，刷新页面就清空（符合「除非刷新」的要求）
- */
-const openedMemory = new Set<string>()
-
 export default function WorldDoors() {
   const [picked, setPicked] = useState<string | null>(null)
-  const [opened, setOpened] = useState<string[]>(() => [...openedMemory])
+  const [opened, setOpened] = useState<string[]>(() => [...openedDoors])
   const [hint, setHint] = useState('点一把钥匙，再点会发光的门')
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -85,9 +79,8 @@ export default function WorldDoors() {
       sfx.tick()
       return
     }
-    const next = [...opened, id]
-    openedMemory.add(id)
-    setOpened(next)
+    openedDoors.add(id)
+    setOpened([...openedDoors])
     setPicked(null)
     setHint('门开了，点门后的图进去')
     sfx.fanfare(false)
@@ -185,13 +178,11 @@ export default function WorldDoors() {
                 </button>
               )}
 
-              {/* 门下面的铭牌：名字 + 需要的钥匙颜色 */}
               <span className="dw-plaque">
                 <b>0{i + 1} · {meta.title}</b>
                 <i style={{ color: door.color }}>{door.key}</i>
               </span>
 
-              {/* 用掉的钥匙留在门边 */}
               {open && (
                 <img className="dw-used-key" src={img(`key-${i + 1}`)} alt="" draggable={false} />
               )}

@@ -472,3 +472,33 @@
   font-size: clamp(9px, 0.95vw, 14px);
   color: #2b1c26;
 }
+/* 重新开始（在文件夹右下角） */
+.folder-reset {
+  position: absolute;
+  left: 3%;
+  top: 5%;
+  z-index: 6;
+  padding: 6px 14px;
+  border: 2px solid #8a4a52;
+  background: #fff6f2;
+  box-shadow: 3px 3px 0 rgba(60, 20, 30, 0.6);
+  font-family: "Courier New", ui-monospace, "PingFang SC", monospace;
+  font-size: clamp(9px, 0.95vw, 13px);
+  letter-spacing: 0.08em;
+  color: #8a4a52;
+  cursor: pointer;
+}
+
+.folder-reset:hover { background: #ffe7de; }
+
+.folder-reset.is-armed {
+  background: #ffd9cf;
+  border-color: #b3361c;
+  color: #b3361c;
+  animation: reset-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes reset-pulse {
+  0%, 100% { box-shadow: 3px 3px 0 rgba(60, 20, 30, 0.6); }
+  50% { box-shadow: 3px 3px 0 rgba(179, 54, 28, 0.9); }
+}

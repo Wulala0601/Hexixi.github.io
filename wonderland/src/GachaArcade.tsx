@@ -1,8 +1,8 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { assetUrl } from './assets'
 import { sfx } from './retro-sfx'
 import {
-  coinsLeft, countOf, getGacha, pullFigure, subscribe,
+  coinsLeft, countOf, getGacha, pullFigure, resetGacha, subscribe,
   type GachaState,
 } from './gacha-progress'
 import './gacha-arcade.css'
@@ -35,6 +35,7 @@ export default function GachaArcade() {
   const [dragging, setDragging] = useState<{ x: number; y: number } | null>(null)
   const tapped = useRef(0)
   const [cheeky, setCheeky] = useState(false)
+  const [resetArmed, setResetArmed] = useState(false)
 
   const audio = useRef<HTMLAudioElement>(null)
   const world = useRef<HTMLDivElement>(null)
@@ -332,6 +333,19 @@ export default function GachaArcade() {
                 })}
               </span>
             </div>
+            <button
+              type="button"
+              className={`folder-reset ${resetArmed ? 'is-armed' : ''}`}
+              onClick={() => {
+                if (!resetArmed) { setResetArmed(true); sfx.tick(); return }
+                resetGacha()
+                sfx.fanfare(false)
+                window.setTimeout(() => window.location.reload(), 260)
+              }}
+              onBlur={() => setResetArmed(false)}
+            >
+              {resetArmed ? '再点一次确认' : '重新开始'}
+            </button>
           </div>
           {folderCheer && <p className="folder-cheer">恭喜！又收集到一只 ♥</p>}
         </div>
