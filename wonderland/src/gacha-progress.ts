@@ -1,4 +1,4 @@
-/** 扭蛋机进度：开门拿硬币、可重复抽、收藏夹记数量（存浏览器 localStorage） */
+﻿/** 扭蛋机进度：开门拿硬币、可重复抽、收藏夹记数量（存浏览器 localStorage） */
 
 export type GachaState = {
   doors: string[]            // 已经打开过的门（本次浏览）
@@ -143,10 +143,18 @@ export function pullFigure(): Figure | null {
   if (s.coins <= 0) return null
 
   const byKey = (key: string) => FIGURES.find((f) => f.key === key)!
-  const wants = s.pendingDoor ? DOOR_FIGURE[s.pendingDoor] : null
-  const pick = wants
-    ? byKey(wants)
-    : byKey(Object.values(DOOR_FIGURE)[Math.floor(Math.random() * 6)])
+  const normals = ['caviar', 'clover', 'anicat', 'eve', 'atb', 'brine']
+  const ownsAll = normals.every((k) => s.figures.includes(k))
+  const hasRare = s.figures.includes('rare')
+
+  // 六只普通款都抽到过，且还没出过隐藏款 → 这一颗就是彩虹扭蛋
+  let pick: Figure
+  if (ownsAll && !hasRare) {
+    pick = byKey('rare')
+  } else {
+    const wants = s.pendingDoor ? DOOR_FIGURE[s.pendingDoor] : null
+    pick = wants ? byKey(wants) : byKey(normals[Math.floor(Math.random() * normals.length)])
+  }
 
   commit({
     ...s,

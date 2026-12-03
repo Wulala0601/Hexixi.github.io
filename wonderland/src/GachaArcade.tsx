@@ -11,11 +11,14 @@ const img = (name: string) => assetUrl(`/images/gacha/${name}.webp`)
 
 type Phase = 'idle' | 'cranking' | 'drop' | 'floor' | 'big' | 'opening' | 'figure' | 'note'
 
-const FIG_KEYS = ['caviar', 'anicat', 'eve', 'atb', 'clover', 'brine'] as const
+const FIG_KEYS = ['caviar', 'anicat', 'eve', 'atb', 'clover', 'brine', 'rare'] as const
+
+/** 有「文字解释」图的款（隐藏款暂时没有那张） */
+const HAS_TEXT = new Set(['caviar', 'anicat', 'eve', 'atb', 'clover', 'brine'])
 
 const NAMES: Record<string, string> = {
   caviar: '鱼子酱的奇妙夜', anicat: 'ANICAT', eve: '在崩溃前夕',
-  atb: '兽华物语', clover: '请躺在这里', brine: '小小的物件',
+  atb: '兽华物语', clover: '请躺在这里', brine: '小小的物件', rare: '金色猫耳 · 隐藏款',
 }
 
 export default function GachaArcade() {
@@ -112,18 +115,24 @@ export default function GachaArcade() {
     if (phase === 'big') {
       setPhase('opening')
       sfx.pop()
-      later(() => { setPhase('figure'); sfx.sparkle() }, 460)
+      later(() => { setPhase('figure'); if (prize === 'rare') sfx.fanfare(true); else sfx.sparkle() }, 460)
     } else if (phase === 'figure') {
-      setPhase('note')
-      sfx.tick()
+      if (prize && HAS_TEXT.has(prize)) {
+        setPhase('note')
+        sfx.tick()
+      } else {
+        sfx.sparkle()
+      }
     }
   }
 
   const closeCapsule = () => {
+    const wasRare = prize === 'rare'
     setPhase('idle')
     setPrize(null)
     setDialog(null)
     sfx.tick()
+    if (wasRare) say('彩虹扭蛋！！隐藏款被我抽到了！！', 6000)
   }
 
   /* 拖着玩 + Q 弹 */
@@ -293,13 +302,13 @@ export default function GachaArcade() {
               onClick={() => { if (tapped.current < 10) openIt() }}
             >
               <img className="cap-img" src={img(capFile)} alt={NAMES[prize]} draggable={false} />
-              {phase === 'note' && <img className="cap-text" src={img(`cap-${prize}-text`)} alt="" draggable={false} />}
+              {phase === 'note' && HAS_TEXT.has(prize) && <img className="cap-text" src={img(`cap-${prize}-text`)} alt="" draggable={false} />}
             </div>
 
             <button type="button" className="cap-close" onClick={closeCapsule} aria-label="关闭">×</button>
 
             {phase === 'big' && <p className="cap-tip">点一下，打开它</p>}
-            {phase === 'figure' && <p className="cap-tip">点手办听故事 · 按住可以拖</p>}
+            {phase === 'figure' && <p className="cap-tip">{HAS_TEXT.has(prize) ? '点手办听故事 · 按住可以拖' : '彩虹扭蛋 · 按住可以拖着玩'}</p>}
             {phase === 'note' && <p className="cap-tip">{NAMES[prize]} · 收进文件夹了</p>}
           </div>
         </div>
